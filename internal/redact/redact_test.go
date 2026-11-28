@@ -84,6 +84,36 @@ func TestBoundedStringTrimsPartialMarkerAtTruncationBoundary(t *testing.T) {
 	}
 }
 
+func TestStringWithNoMarkersReturnsValueUnchanged(t *testing.T) {
+	t.Parallel()
+
+	value := "\x00" + redact.Replacement
+	if got := redact.New().String(value); got != value {
+		t.Fatalf("String() = %q, want %q", got, value)
+	}
+}
+
+func TestStringExtendsSentinelWhenCandidateByteAlreadyPresentInValue(t *testing.T) {
+	t.Parallel()
+
+	got := redact.New("secret").String("\x00secretXYZ")
+	if want := redact.Replacement + "\x00XYZ"; got != want {
+		t.Fatalf("String() = %q, want %q", got, want)
+	}
+}
+
+func TestBoundedStringKeepsNonOverlappingTailAfterRedactionExpansion(t *testing.T) {
+	t.Parallel()
+
+	got, truncated := redact.New("ab").BoundedString("abzzz", 12)
+	if want := redact.Replacement + "zz"; got != want {
+		t.Fatalf("BoundedString() = %q, want %q", got, want)
+	}
+	if !truncated {
+		t.Fatal("BoundedString() truncated = false, want true")
+	}
+}
+
 func TestRedactionIsIdempotentWhenMarkersOverlapReplacement(t *testing.T) {
 	t.Parallel()
 
