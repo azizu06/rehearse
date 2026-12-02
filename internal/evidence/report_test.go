@@ -185,6 +185,37 @@ func TestParseJSONAcceptsMaximumBoundedProbeEvidence(t *testing.T) {
 	}
 }
 
+func TestParseJSONRejectsMalformedInput(t *testing.T) {
+	t.Parallel()
+
+	validEncoded, err := validReport().CanonicalJSON(redact.Redactor{})
+	if err != nil {
+		t.Fatalf("CanonicalJSON: %v", err)
+	}
+
+	tests := []struct {
+		name     string
+		contents []byte
+	}{
+		{name: "empty", contents: []byte{}},
+		{name: "oversized", contents: append(bytes.Repeat([]byte(" "), 20<<20+1), validEncoded...)},
+		{name: "malformed JSON", contents: []byte("{")},
+		{name: "unknown field", contents: []byte(`{"schema_version":"rehearse.report/v1","unexpected_field":true}`)},
+		{name: "trailing JSON", contents: append(append([]byte{}, validEncoded...), []byte("{}")...)},
+		{name: "valid shape fails Validate", contents: []byte(`{"schema_version":"","run_id":"","plan_id":"","plan_version":0,"recovery_point":{"id":"","selected_at":"0001-01-01T00:00:00Z"},"stages":[],"probes":[],"outcome":"","cleanup":""}`)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := evidence.ParseJSON(tt.contents); !errors.Is(err, evidence.ErrInvalidReport) {
+				t.Fatalf("ParseJSON error = %v, want ErrInvalidReport", err)
+			}
+		})
+	}
+}
+
 func TestReportViewCanonicalJSON(t *testing.T) {
 	t.Parallel()
 
