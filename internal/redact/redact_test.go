@@ -17,6 +17,38 @@ func TestEqualLengthOverlappingMarkersUseStableOrder(t *testing.T) {
 	}
 }
 
+func TestStringWithNoMarkersReturnsValueUnchanged(t *testing.T) {
+	t.Parallel()
+
+	if got, want := redact.New().String("plain value"), "plain value"; got != want {
+		t.Fatalf("String() = %q, want %q", got, want)
+	}
+}
+
+func TestStringGrowsSentinelWhenValueContainsNulBytes(t *testing.T) {
+	t.Parallel()
+
+	value := "secret\x00 and more"
+	got, want := redact.New("secret").String(value), redact.Replacement+"\x00 and more"
+	if got != want {
+		t.Fatalf("String(%q) = %q, want %q", value, got, want)
+	}
+}
+
+func TestBoundedStringKeepsTruncatedReplacementWhenNoPartialMarkerOverlapsLimit(t *testing.T) {
+	t.Parallel()
+
+	value := "mmm" + "trailingtext"
+	got, truncated := redact.New("m").BoundedString(value, 35)
+	want := strings.Repeat(redact.Replacement, 3) + "trail"
+	if got != want {
+		t.Fatalf("BoundedString(%q, 35) = %q, want %q", value, got, want)
+	}
+	if !truncated {
+		t.Fatal("BoundedString() truncated = false, want true")
+	}
+}
+
 func TestMaxMarkerBytes(t *testing.T) {
 	t.Parallel()
 
