@@ -305,6 +305,58 @@ func TestRunRejectsInvalidInputsAndEventTimes(t *testing.T) {
 	}
 }
 
+func TestRecordOutcomeRejectsWhenOutcomeAlreadySet(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.July, 15, 16, 0, 0, 0, time.UTC)
+	run, _, err := drill.NewRun("run-1", "plan-1", 1, now)
+	if err != nil {
+		t.Fatalf("NewRun: %v", err)
+	}
+	if _, err := run.RecordOutcome(drill.OutcomeFailed, now.Add(time.Second)); err != nil {
+		t.Fatalf("RecordOutcome: %v", err)
+	}
+	if _, err := run.RecordOutcome(drill.OutcomeFailed, now.Add(2*time.Second)); !errors.Is(err, drill.ErrInvalidOutcome) {
+		t.Fatalf("repeated outcome error = %v, want ErrInvalidOutcome", err)
+	}
+}
+
+func TestBeginCleanupRetryRejectsWrongStateAndBackdatedTime(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.July, 15, 16, 0, 0, 0, time.UTC)
+	run, _, err := drill.NewRun("run-1", "plan-1", 1, now)
+	if err != nil {
+		t.Fatalf("NewRun: %v", err)
+	}
+	if _, err := run.BeginCleanupRetry(now.Add(time.Second)); !errors.Is(err, drill.ErrInvalidReconciliation) {
+		t.Fatalf("retry before failed cleanup error = %v, want ErrInvalidReconciliation", err)
+	}
+
+	if _, err := run.RecordOutcome(drill.OutcomeFailed, now.Add(time.Second)); err != nil {
+		t.Fatalf("RecordOutcome: %v", err)
+	}
+	if _, err := run.RecordCleanup(drill.CleanupFailed, now.Add(2*time.Second)); err != nil {
+		t.Fatalf("RecordCleanup: %v", err)
+	}
+	if _, err := run.BeginCleanupRetry(now.Add(time.Second)); !errors.Is(err, drill.ErrInvalidRun) {
+		t.Fatalf("backdated retry error = %v, want ErrInvalidRun", err)
+	}
+}
+
+func TestRequireReconciliationRejectsBackdatedTime(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.July, 15, 16, 0, 0, 0, time.UTC)
+	run, _, err := drill.NewRun("run-1", "plan-1", 1, now)
+	if err != nil {
+		t.Fatalf("NewRun: %v", err)
+	}
+	if _, err := run.RequireReconciliation(now.Add(-time.Second)); !errors.Is(err, drill.ErrInvalidRun) {
+		t.Fatalf("backdated reconciliation error = %v, want ErrInvalidRun", err)
+	}
+}
+
 func runAtStage(t *testing.T, target drill.Stage, now time.Time) drill.Run {
 	t.Helper()
 
