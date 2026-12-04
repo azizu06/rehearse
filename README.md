@@ -10,7 +10,7 @@ Rehearse is a Go tool that tests disaster recovery: it pulls a real backup, boot
 
 ## Run it
 
-You need Go 1.26.10 and Node.js 22 or newer.
+You need Go 1.26.11 and Node.js 22 or newer.
 
 ```bash
 git clone https://github.com/azizu06/rehearse.git && cd rehearse
@@ -99,7 +99,7 @@ sequenceDiagram
 
 ## Verify the shipped boundaries
 
-Prerequisites: Go **1.26.10** (the version in [`go.mod`](go.mod)), Node.js 22 or
+Prerequisites: Go **1.26.11** (the version in [`go.mod`](go.mod)), Node.js 22 or
 newer, and npm. Docker is required only for the integration commands below.
 
 ```bash
