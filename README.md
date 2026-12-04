@@ -1,6 +1,6 @@
 # Rehearse
 
-**Prove a backup can become a working application before an incident does.**
+**Prove a backup can become a working application before you need it in an incident.**
 
 Rehearse is a Go tool that tests disaster recovery: it pulls a real backup, boots the app in an isolated Docker sandbox, checks that it works, and saves a report as proof.
 
