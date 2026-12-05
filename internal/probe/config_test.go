@@ -67,6 +67,29 @@ func TestCanonicalConfigRejectsOversizedProgrammaticDocument(t *testing.T) {
 	}
 }
 
+func TestCanonicalJSONRejectsAlreadyInvalidConfig(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		config probe.Config
+	}{
+		{name: "no probes", config: probe.Config{SchemaVersion: probe.SchemaVersion}},
+		{name: "unsupported schema version", config: probe.Config{
+			SchemaVersion: "rehearse.probes/v0",
+			Probes:        []probe.Spec{{Ordinal: 1, ID: "health", Kind: probe.KindHTTP, HTTP: &probe.HTTPSpec{URL: "https://example.test", ExpectedStatus: 200}}},
+		}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			if encoded, err := test.config.CanonicalJSON(); !errors.Is(err, probe.ErrInvalidConfig) || encoded != nil {
+				t.Fatalf("CanonicalJSON() bytes = %d error = %v, want nil and ErrInvalidConfig", len(encoded), err)
+			}
+		})
+	}
+}
+
 func TestConfigIsZero(t *testing.T) {
 	t.Parallel()
 
