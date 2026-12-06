@@ -48,6 +48,16 @@ func TestProject(t *testing.T) {
 	}
 }
 
+func TestProjectFromDigestRejectsInvalidRunID(t *testing.T) {
+	runID := "bad id"
+	digest := sha256.Sum256([]byte(runID))
+
+	_, _, err := ProjectFromDigest(runID, digest)
+	if !errors.Is(err, ErrInvalidRunID) {
+		t.Fatalf("ProjectFromDigest(%q) error = %v, want %v", runID, err, ErrInvalidRunID)
+	}
+}
+
 func TestValidResourceKey(t *testing.T) {
 	tests := []struct {
 		name string
@@ -139,6 +149,7 @@ func TestValidateResourceName(t *testing.T) {
 		{name: "unknown kind", runID: runID, kind: "volume-typo", resName: containerName, wantErr: true},
 		{name: "invalid run ID", runID: "bad id", kind: "container", resName: containerName, wantErr: true},
 		{name: "tampered key", runID: runID, kind: "container", resName: projectName + "-Bad_Key-1", wantErr: true},
+		{name: "network wrong separator", runID: runID, kind: "network", resName: projectName + "-default", wantErr: true},
 	}
 
 	for _, tt := range tests {
