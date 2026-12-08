@@ -112,6 +112,50 @@ func TestExecutionSnapshotRejectsNonGeneratedResourceFields(t *testing.T) {
 	}
 }
 
+func TestExecutionSnapshotRejectsEnforcedPolicyAndOwnershipChanges(t *testing.T) {
+	identity, _ := newIdentity("run-enforced-policy")
+	limits := Limits{CPUs: "0.5", MemoryBytes: 32 << 20, PIDs: 16, OutputBytes: 4096}
+	model, err := parseAndValidateCompose([]byte(`{"services":{"worker":{"image":"alpine"}}}`), identity)
+	if err != nil {
+		t.Fatalf("parseAndValidateCompose: %v", err)
+	}
+	override, err := buildOverride(model, identity, limits)
+	if err != nil {
+		t.Fatalf("buildOverride: %v", err)
+	}
+	baseline, err := encodeOverride(override)
+	if err != nil {
+		t.Fatalf("encodeOverride: %v", err)
+	}
+
+	for _, mutation := range []struct {
+		name  string
+		field string
+		value any
+	}{
+		{name: "restart policy", field: "restart", value: "always"},
+		{name: "pull policy", field: "pull_policy", value: "missing"},
+		{name: "logging driver", field: "logging", value: map[string]any{"driver": "json-file"}},
+		{name: "ownership labels", field: "labels", value: map[string]any{}},
+	} {
+		t.Run(mutation.name, func(t *testing.T) {
+			var snapshot map[string]any
+			if err := json.Unmarshal(baseline, &snapshot); err != nil {
+				t.Fatalf("decode snapshot: %v", err)
+			}
+			service := snapshot["services"].(map[string]any)["worker"].(map[string]any)
+			service[mutation.field] = mutation.value
+			data, err := json.Marshal(snapshot)
+			if err != nil {
+				t.Fatalf("encode snapshot mutation: %v", err)
+			}
+			if _, err := parseAndValidateSnapshot(data, identity, limits); !errors.Is(err, ErrUnsafeCompose) {
+				t.Fatalf("parseAndValidateSnapshot error = %v, want ErrUnsafeCompose", err)
+			}
+		})
+	}
+}
+
 func TestImageVolumeDeclarationRequiresAnAttributableMount(t *testing.T) {
 	command := imageVolumeDocker([]byte(`{"/var/lib/data":{}}`))
 	model := composeModel{Services: map[string]composeService{
