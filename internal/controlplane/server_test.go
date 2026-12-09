@@ -133,6 +133,12 @@ func TestReportAPIRejectsAndFailsClosed(t *testing.T) {
 			wantStatus: http.StatusNotFound,
 		},
 		{
+			name:       "invalid UTF-8 run ID",
+			runID:      "run-\xff",
+			reader:     staticReportReader{},
+			wantStatus: http.StatusNotFound,
+		},
+		{
 			name:       "report not found",
 			runID:      "run-10",
 			reader:     staticReportReader{err: evidence.ErrReportNotFound},
