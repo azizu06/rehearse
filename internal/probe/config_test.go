@@ -197,6 +197,39 @@ func TestValidateRejectsInvalidKindSpecificPayloads(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsMalformedAndDuplicateProbeIDs(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		probes []probe.Spec
+	}{
+		{
+			name: "invalid probe id format",
+			probes: []probe.Spec{
+				{Ordinal: 1, ID: "Probe-1", Kind: probe.KindTCP, Retry: validRetry, TCP: &probe.TCPSpec{Address: "127.0.0.1:8080"}},
+			},
+		},
+		{
+			name: "duplicate probe id",
+			probes: []probe.Spec{
+				{Ordinal: 1, ID: "probe", Kind: probe.KindTCP, Retry: validRetry, TCP: &probe.TCPSpec{Address: "127.0.0.1:8080"}},
+				{Ordinal: 2, ID: "probe", Kind: probe.KindTCP, Retry: validRetry, TCP: &probe.TCPSpec{Address: "127.0.0.1:8081"}},
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			config := probe.Config{SchemaVersion: probe.SchemaVersion, Probes: test.probes}
+			if err := config.Validate(); !errors.Is(err, probe.ErrInvalidConfig) {
+				t.Fatalf("Validate() error = %v, want ErrInvalidConfig", err)
+			}
+		})
+	}
+}
+
 var validRetry = probe.RetryPolicy{Deadline: time.Second, Backoff: 10 * time.Millisecond, MaxAttempts: 1}
 
 func tcpSpec(address string) probe.Spec {
