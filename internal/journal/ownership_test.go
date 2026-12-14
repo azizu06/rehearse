@@ -79,3 +79,30 @@ func TestRejectHardLinkedJournalRequiresExistingPath(t *testing.T) {
 		t.Fatalf("rejectHardLinkedJournal(%q) error = nil, want stat failure", missing)
 	}
 }
+
+func TestAcquireJournalOwnershipRejectsMissingParentDirectory(t *testing.T) {
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "no-such-dir", "rehearse.db")
+
+	if _, err := acquireJournalOwnership(missing); err == nil {
+		t.Fatalf("acquireJournalOwnership(%q) error = nil, want open failure", missing)
+	}
+}
+
+func TestJournalOwnershipReleaseIsNilSafe(t *testing.T) {
+	testCases := []struct {
+		name      string
+		ownership *journalOwnership
+	}{
+		{name: "nil ownership", ownership: nil},
+		{name: "no underlying file", ownership: &journalOwnership{}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if err := testCase.ownership.release(); err != nil {
+				t.Fatalf("release() error = %v, want nil", err)
+			}
+		})
+	}
+}
