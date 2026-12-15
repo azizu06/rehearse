@@ -79,3 +79,26 @@ func TestRejectHardLinkedJournalRequiresExistingPath(t *testing.T) {
 		t.Fatalf("rejectHardLinkedJournal(%q) error = nil, want stat failure", missing)
 	}
 }
+
+func TestJournalOwnershipReleaseIsSafeOnNilAndAlreadyReleasedOwnership(t *testing.T) {
+	var nilOwnership *journalOwnership
+	if err := nilOwnership.release(); err != nil {
+		t.Fatalf("release() on nil ownership = %v, want nil", err)
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rehearse.db")
+	if err := os.WriteFile(path, []byte("journal"), 0o600); err != nil {
+		t.Fatalf("seed journal file: %v", err)
+	}
+	ownership, err := acquireJournalOwnership(path)
+	if err != nil {
+		t.Fatalf("acquireJournalOwnership(%q) error = %v", path, err)
+	}
+	if err := ownership.release(); err != nil {
+		t.Fatalf("release() error = %v, want nil", err)
+	}
+	if err := ownership.release(); err != nil {
+		t.Fatalf("release() on already-released ownership = %v, want nil", err)
+	}
+}
