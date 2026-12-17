@@ -79,3 +79,28 @@ func TestRejectHardLinkedJournalRequiresExistingPath(t *testing.T) {
 		t.Fatalf("rejectHardLinkedJournal(%q) error = nil, want stat failure", missing)
 	}
 }
+
+func TestAcquireJournalOwnershipRejectsMissingLockDirectory(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "no-such-dir", "rehearse.db")
+
+	if _, err := acquireJournalOwnership(path); err == nil {
+		t.Fatalf("acquireJournalOwnership(%q) error = nil, want lock-file open failure", path)
+	}
+}
+
+func TestJournalOwnershipReleaseIsIdempotent(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rehearse.db")
+
+	ownership, err := acquireJournalOwnership(path)
+	if err != nil {
+		t.Fatalf("acquireJournalOwnership(%q) error = %v, want nil", path, err)
+	}
+	if err := ownership.release(); err != nil {
+		t.Fatalf("first release() error = %v, want nil", err)
+	}
+	if err := ownership.release(); err != nil {
+		t.Fatalf("second release() error = %v, want nil", err)
+	}
+}
