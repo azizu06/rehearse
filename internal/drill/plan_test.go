@@ -45,6 +45,7 @@ func TestPlanRejectsInvalidCredentialReferences(t *testing.T) {
 		{name: "unknown provider", ref: drill.CredentialReference{Provider: "inline", Locator: "secret"}},
 		{name: "invalid environment name", ref: drill.CredentialReference{Provider: drill.CredentialEnvironment, Locator: "actual password"}},
 		{name: "relative file", ref: drill.CredentialReference{Provider: drill.CredentialFile, Locator: "secrets/password"}},
+		{name: "absolute but unclean file locator", ref: drill.CredentialReference{Provider: drill.CredentialFile, Locator: "/run/secrets/../rehearse-password"}},
 		{name: "invalid keychain locator", ref: drill.CredentialReference{Provider: drill.CredentialKeychain, Locator: "password"}},
 	}
 
@@ -123,6 +124,7 @@ func TestCredentialReferenceValidate(t *testing.T) {
 		{name: "valid keychain", ref: drill.CredentialReference{Provider: drill.CredentialKeychain, Locator: "rehearse/backup-password"}},
 		{name: "invalid environment name", ref: drill.CredentialReference{Provider: drill.CredentialEnvironment, Locator: "actual password"}, wantErr: true},
 		{name: "relative file", ref: drill.CredentialReference{Provider: drill.CredentialFile, Locator: "secrets/password"}, wantErr: true},
+		{name: "absolute but unclean file locator", ref: drill.CredentialReference{Provider: drill.CredentialFile, Locator: "/run/secrets/../rehearse-password"}, wantErr: true},
 		{name: "invalid keychain locator", ref: drill.CredentialReference{Provider: drill.CredentialKeychain, Locator: "password"}, wantErr: true},
 		{name: "unknown provider", ref: drill.CredentialReference{Provider: "inline", Locator: "secret"}, wantErr: true},
 	}
