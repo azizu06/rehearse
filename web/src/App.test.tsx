@@ -64,4 +64,20 @@ describe("App", () => {
       await screen.findByText("Unable to reach the local control plane"),
     ).toBeVisible();
   });
+
+  it("aborts the in-flight version request when unmounted", () => {
+    let capturedSignal: AbortSignal | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, options?: { signal?: AbortSignal }) => {
+        capturedSignal = options?.signal;
+        return new Promise(() => {});
+      }),
+    );
+
+    const { unmount } = render(<App />);
+    unmount();
+
+    expect(capturedSignal?.aborted).toBe(true);
+  });
 });
