@@ -64,4 +64,23 @@ describe("App", () => {
       await screen.findByText("Unable to reach the local control plane"),
     ).toBeVisible();
   });
+
+  it("rejects a successful response without a string version", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText("Unable to reach the local control plane"),
+    ).toBeVisible();
+    expect(screen.queryByText("Connected to Rehearse undefined")).toBeNull();
+  });
 });

@@ -29,6 +29,9 @@ export function App() {
         }
 
         const payload = (await response.json()) as VersionResponse;
+        if (typeof payload.version !== "string") {
+          throw new Error("version response was missing a string version");
+        }
         setConnection({ state: "connected", version: payload.version });
       } catch {
         if (!controller.signal.aborted) {
