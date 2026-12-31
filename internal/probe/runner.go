@@ -19,6 +19,7 @@ import (
 
 	"github.com/azizu06/rehearse/internal/redact"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -235,6 +236,11 @@ func (runner *Runner) runSQL(parent context.Context, spec Spec) Evidence {
 	})
 }
 
+func isPostgresStatementTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "57014" && pgErr.Message == "canceling statement due to statement timeout"
+}
+
 const (
 	maxObservedBytes = 16 << 10
 	maxDataBytes     = 1 << 20
@@ -429,7 +435,7 @@ func (runner *Runner) runAttempts(parent context.Context, spec Spec, attempt fun
 			evidence.Detail, detailTruncated = runner.redactor.BoundedString(err.Error(), maxObservedBytes)
 			evidence.Truncated = observedTruncated || detailTruncated
 		}
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) || (spec.Kind == KindSQL && isPostgresStatementTimeout(err)) {
 			evidence.ExhaustedBy = ExhaustedDeadline
 			break
 		}
