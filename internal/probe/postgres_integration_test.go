@@ -121,7 +121,9 @@ func TestPostgreSQLProbeEnforcesReadOnlySingleStatementAndLeastPrivilege(t *test
 	}
 	started := time.Now()
 	result := probe.NewRunner(probe.Options{SQLConnections: map[string]*pgxpool.Pool{"restored-db": connection}}).Run(ctx, configuration)
-	if result.Probes[0].Status != probe.StatusTimedOut || time.Since(started) > time.Second {
-		t.Fatalf("statement timeout evidence = %#v elapsed=%s", result.Probes[0], time.Since(started))
+	evidence := result.Probes[0]
+	elapsed := time.Since(started)
+	if evidence.Status != probe.StatusTimedOut || evidence.ExhaustedBy != probe.ExhaustedDeadline || elapsed > time.Second {
+		t.Fatalf("statement timeout evidence = %#v elapsed=%s", evidence, elapsed)
 	}
 }
